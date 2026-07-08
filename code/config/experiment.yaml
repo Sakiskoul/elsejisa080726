@@ -1,0 +1,59 @@
+context:
+  chain_id: 11155111
+  registry: "REC-test-registry"
+  policy_id: "REC-policy-v1"
+configurations:
+  headline:
+    waves:
+      - {index: 0, algorithm: "ML-DSA-44",                 family: lattice, alpha: 0,    beta: 4000, measured_headline: true,  experimental: false}
+      - {index: 1, algorithm: "Falcon-512",                family: lattice, alpha: 3000, beta: 8000, measured_headline: true,  experimental: false}
+      - {index: 2, algorithm: "SPHINCS+-SHA2-128s-simple", family: hash,    alpha: 7000, beta: 12000, measured_headline: true, experimental: false}
+  experimental:
+    waves:
+      - {index: 0, algorithm: "ML-DSA-44",                 family: lattice,      alpha: 0,     beta: 4000,  measured_headline: true,  experimental: false}
+      - {index: 1, algorithm: "Falcon-512",                family: lattice,      alpha: 3000,  beta: 8000,  measured_headline: true,  experimental: false}
+      - {index: 2, algorithm: "SPHINCS+-SHA2-128s-simple", family: hash,         alpha: 7000,  beta: 12000, measured_headline: true,  experimental: false}
+      - {index: 3, algorithm: "MAYO-2",                    family: multivariate, alpha: 11000, beta: 16000, measured_headline: false, experimental: true}
+benchmark:
+  warmup: 2
+  repetitions:
+    fast: 50
+    medium: 20
+    slow: 5
+  schemes:
+    - {algorithm: "ML-DSA-44",                 class: fast}
+    - {algorithm: "ML-DSA-65",                 class: fast}
+    - {algorithm: "Falcon-512",                class: fast}
+    - {algorithm: "Falcon-1024",               class: fast}
+    - {algorithm: "SPHINCS+-SHA2-128f-simple", class: medium}
+    - {algorithm: "SPHINCS+-SHA2-128s-simple", class: slow}
+simulation:
+  seed: 20260701
+  trials: 40000
+  trials_heavy: 20000
+  slot_seconds: 12
+  epoch_slots: 32
+  finality_depth: 64
+  eps_fin: 1.0e-4
+  eps_fin_grid: [1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6]
+  attack_prob: 1.0
+  reorg_tail: 0.5
+  split_minority: 0.5
+  window_slots: 128
+  stall_grid: [0.0, 1.0e-4, 1.0e-3, 1.0e-2, 5.0e-2]
+  waves_default: 6
+  horizon_grid: [6, 20, 40, 100]
+  multiseed_count: 30
+  storm:
+    p_enter: 0.10
+    p_stay: 0.60
+    split_prob_storm: 0.30
+    reorg_tail_storm: 0.80
+    d_cap_storm: 64
+    eps_fin_storm: 5.0e-3
+    sigma_stall_storm: 2.0e-2
+batching:
+  seed: 20260701
+  sizes: [1, 10, 100, 1000, 10000, 100000, 1000000]
+  repeats: 5
+  root_algorithm: "ML-DSA-44"
