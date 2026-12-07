@@ -6,16 +6,14 @@ import {ICheckpointSource} from "./RenewBountyV3.sol";
 contract DemoCheckpointSource is ICheckpointSource {
     address public immutable operator;
 
-    mapping(uint64 => bytes32) private idAt;       
-    mapping(bytes32 => bytes32) public parentOf;   
-    mapping(bytes32 => uint64) public coverage;    
+    mapping(uint64 => bytes32) private idAt;
+    mapping(bytes32 => bytes32) public parentOf;
+    mapping(bytes32 => uint64) public coverage;
     bytes32 private headId_;
     uint64 private headIndex_;
 
     constructor() { operator = msg.sender; }
 
-    
-    
     function setFinalizedCheckpoint(uint64 index, bytes32 checkpointId,
                                     bytes32 parent, uint64 coversUpToBlock,
                                     bool force) external {

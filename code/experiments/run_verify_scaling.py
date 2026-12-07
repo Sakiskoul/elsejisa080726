@@ -15,11 +15,11 @@ def main() -> None:
     rows = []
     for T in range(1, 13):
         ctx = lattice_context(T)
-        h, anchors, signers = build_chain(ctx, b'verify-scaling artifact')
+        (h, anchors, signers) = build_chain(ctx, b'verify-scaling artifact')
         for s in signers:
             s.free()
         stats = time_operation(f'verify-T{T}', lambda i: verify_chain(ctx, h, anchors), n=20, warmup=2, check=lambda i, ok: (_ for _ in ()).throw(AssertionError('verify')) if ok is not True else None)
-        rows.append({'T': T, **{k: v for k, v in stats.row().items() if k != 'label'}})
+        rows.append({'T': T, **{k: v for (k, v) in stats.row().items() if k != 'label'}})
         print(f'  T={T:>2}  {stats.mean_ms:.2f} ms')
     write_csv('verify_scaling_authoritative.csv', rows)
 if __name__ == '__main__':

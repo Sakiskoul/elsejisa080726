@@ -20,16 +20,16 @@ class RECScheme(EvidenceScheme):
 
     def build(self, artifact: bytes) -> None:
         self.h = hashlib.sha256(artifact).digest()
-        pk0, s0 = crypto.keygen(self.ctx.waves[0].algorithm)
-        self._pks, self._signers = ([pk0], [s0])
+        (pk0, s0) = crypto.keygen(self.ctx.waves[0].algorithm)
+        (self._pks, self._signers) = ([pk0], [s0])
         m0 = origin_message(self.ctx.chain_id, self.ctx.registry, self.h, pk0, self.ctx.policy_id)
         self.anchors = [Anchor(0, self.h, b'', pk0, self.ctx.waves[0].algorithm, crypto.sign(s0, m0))]
 
     def renew(self, wave_index: int) -> None:
         i = wave_index - 1
-        pk_next, s_next = crypto.keygen(self.ctx.waves[wave_index].algorithm)
+        (pk_next, s_next) = crypto.keygen(self.ctx.waves[wave_index].algorithm)
         prev_id = evidence_anchor_id(self.anchors[i])
-        alpha_next, beta_i = self.ctx.window(i)
+        (alpha_next, beta_i) = self.ctx.window(i)
         m = renewal_message(self.ctx.chain_id, self.ctx.registry, self.h, prev_id, i, pk_next, alpha_next, beta_i, self.ctx.policy_id)
         link = crypto.sign(self._signers[i], m)
         self.anchors.append(Anchor(wave_index, self.h, prev_id, pk_next, self.ctx.waves[wave_index].algorithm, link))

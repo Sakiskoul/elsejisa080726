@@ -4,11 +4,9 @@ pragma solidity ^0.8.24;
 interface ICheckpointSource {
     function finalizedHead() external view returns (bytes32 headId, uint64 headIndex);
     function checkpointAt(uint64 index) external view returns (bytes32);
-    
-    
+
     function isFinalizedAncestor(bytes32 checkpointId, uint64 index) external view returns (bool);
-    
-    
+
     function coversBlock(bytes32 checkpointId, uint64 blockNumber) external view returns (bool);
 }
 
@@ -20,7 +18,7 @@ interface IRenewalVerifier {
 contract RenewBountyV3 {
     ICheckpointSource public immutable checkpoints;
     IRenewalVerifier public immutable verifier;
-    bool public immutable verifyAtFinalize;      
+    bool public immutable verifyAtFinalize;
     uint64 public immutable challengeWindowSlots;
     uint96 public immutable minBond;
     uint96 public immutable challengeDeposit;
@@ -28,40 +26,39 @@ contract RenewBountyV3 {
 
     enum Status { None, Pending, Challengeable, Effective, Rejected, Expired, LostRace }
 
-    
     struct RenewalAuthorization {
-        bytes32 previousAnchorId;   
-        bytes outgoingPublicKey;    
-        bytes incomingPublicKey;    
-        uint32 outgoingWave;        
-        uint64 alphaNext;           
+        bytes32 previousAnchorId;
+        bytes outgoingPublicKey;
+        bytes incomingPublicKey;
+        uint32 outgoingWave;
+        uint64 alphaNext;
         uint64 betaCurrent;
         bytes32 policyIdField;
-        bytes signature;            
+        bytes signature;
     }
 
     struct Record {
         address owner;          uint96 endowment;
         uint96 rewardPerWave;   uint32 wave;   uint64 lastBlock;  uint64 anchoredAtBlock;
-        bytes32 keyCommit;      
-        bytes32 headId;         
-        bytes32 currentEvidenceAnchorId; 
-        bytes32 lastTag;        
+        bytes32 keyCommit;
+        bytes32 headId;
+        bytes32 currentEvidenceAnchorId;
+        bytes32 lastTag;
     }
 
     struct Candidate {
         address relayer;        uint64 submitBlock;   uint32 wave;   Status status;
         bytes32 h;
         bytes32 newKeyCommit;
-        bytes32 expectedHead;   
-        bytes32 authCommit;     
+        bytes32 expectedHead;
+        bytes32 authCommit;
         bytes32 newEvidenceAnchorId;
         bytes32 tag;
         uint96 bond;            uint64 challengeDeadline;
     }
 
-    uint64[] public alphaNext;   
-    uint64[] public beta;        
+    uint64[] public alphaNext;
+    uint64[] public beta;
 
     mapping(bytes32 => Record) public records;
     mapping(bytes32 => Candidate) public candidates;
@@ -88,15 +85,10 @@ contract RenewBountyV3 {
         alphaNext = _alphaNext; beta = _beta; policyId = _policyId;
     }
 
-    
     function _lp(bytes memory x) internal pure returns (bytes memory) {
         return abi.encodePacked(uint64(x.length), x);
     }
 
-    
-    
-    
-    
     function renewalMessage(uint64 chainId, bytes memory registry, bytes32 h,
                             bytes32 prevAnchorId, uint32 wave, bytes memory pkNext,
                             uint64 a, uint64 b, bytes memory policy)
@@ -109,9 +101,6 @@ contract RenewBountyV3 {
         return sha256(m);
     }
 
-    
-    
-    
     function evidenceAnchorId(bytes32 h, bytes32 prevAnchorId, uint32 wave,
                               bytes memory pk, bytes memory sig)
         public pure returns (bytes32)
@@ -125,7 +114,6 @@ contract RenewBountyV3 {
         return sha256(bytes.concat(bytes("REC-anchor-id"), core));
     }
 
-    
     function anchor(bytes32 h, bytes32 originEvidenceAnchorId,
                     bytes32 keyCommit, uint96 rewardPerWave) external payable {
         require(records[h].owner == address(0), "exists");
@@ -138,16 +126,15 @@ contract RenewBountyV3 {
         emit Anchored(h, msg.sender, uint96(msg.value), rewardPerWave, uint64(block.number));
     }
 
-    
     function submitPending(bytes32 h, bytes32 newKeyCommit, bytes32 expectedHead,
                            bytes32 authCommit) external payable returns (bytes32 candId) {
         Record storage r = records[h];
         if (r.owner == address(0)) { _refundNow(); return bytes32(0); }
-        if (r.headId != expectedHead) { _refundNow(); return bytes32(0); } 
+        if (r.headId != expectedHead) { _refundNow(); return bytes32(0); }
         uint32 wave = r.wave + 1;
         require(wave <= alphaNext.length, "no-window-policy");
         require(block.number >= alphaNext[wave - 1] && block.number < beta[wave - 1],
-                "outside-window");                                   
+                "outside-window");
         require(msg.value >= minBond && msg.value <= type(uint96).max, "bond");
         candId = keccak256(abi.encode(h, expectedHead, msg.sender, newKeyCommit,
                                       wave, uint64(block.number)));
@@ -160,34 +147,29 @@ contract RenewBountyV3 {
                               expectedHead, authCommit, uint96(msg.value));
     }
 
-    
-    
-    
-    
-    
     function finalizeRenewal(bytes32 candId, bytes32 checkpointId, uint64 checkpointIndex,
                              RenewalAuthorization calldata a) external returns (bool) {
         Candidate storage c = candidates[candId];
         require(c.status == Status.Pending, "not-pending");
         require(msg.sender == c.relayer, "only-relayer");
         Record storage r = records[c.h];
-        if (r.headId != c.expectedHead) {                    
+        if (r.headId != c.expectedHead) {
             owed[c.relayer] += c.bond;
             c.status = Status.LostRace;
             emit StatusChanged(candId, Status.LostRace);
             return false;
         }
-        
+
         require(checkpoints.checkpointAt(checkpointIndex) == checkpointId, "wrong-checkpoint");
         require(checkpoints.isFinalizedAncestor(checkpointId, checkpointIndex),
                 "not-finalized-ancestor");
         require(checkpoints.coversBlock(checkpointId, c.submitBlock), "block-not-covered");
-        
+
         require(block.number < beta[c.wave - 1], "window-closed");
-        
+
         require(keccak256(abi.encode(a)) == c.authCommit, "auth-mismatch");
         require(a.previousAnchorId == r.currentEvidenceAnchorId, "previous-anchor");
-        
+
         require(sha256(bytes.concat(bytes("REC-key-commit"), a.outgoingPublicKey))
                 == r.keyCommit, "outgoing-key");
         require(sha256(bytes.concat(bytes("REC-key-commit"), a.incomingPublicKey))
@@ -217,8 +199,6 @@ contract RenewBountyV3 {
         return true;
     }
 
-    
-    
     function challenge(bytes32 candId, RenewalAuthorization calldata a)
         external payable returns (bool) {
         Candidate storage c = candidates[candId];
@@ -236,12 +216,12 @@ contract RenewBountyV3 {
         bool ok = verifier.verify(a.signature, a.outgoingPublicKey, abi.encodePacked(m));
         emit Challenged(candId, msg.sender, ok);
         if (!ok) {
-            owed[msg.sender] += uint256(c.bond) + msg.value;   
+            owed[msg.sender] += uint256(c.bond) + msg.value;
             c.status = Status.Rejected;
             emit StatusChanged(candId, Status.Rejected);
             return true;
         }
-        owed[c.relayer] += msg.value;                          
+        owed[c.relayer] += msg.value;
         return false;
     }
 
@@ -276,8 +256,6 @@ contract RenewBountyV3 {
         emit Renewed(c.h, c.wave, c.relayer, reward, c.tag);
     }
 
-    
-    
     function cleanupExpired(bytes32 candId) external {
         Candidate storage c = candidates[candId];
         require(c.status != Status.None, "no-candidate");

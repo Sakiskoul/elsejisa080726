@@ -90,7 +90,7 @@ class BLTTSStyleScheme(EvidenceScheme):
             parsed = self._parse(blob)
             if parsed is None:
                 return False
-            wave, alg, h, prev, block, txi = parsed
+            (wave, alg, h, prev, block, txi) = parsed
             if outer_block is not None and block > outer_block:
                 return False
             outer_block = block
@@ -112,7 +112,7 @@ class BLTTSStyleScheme(EvidenceScheme):
 
     def size_breakdown(self) -> List[Tuple[str, int, str]]:
         rows = [('record-header', 12 + 8, 'record framing + length prefix')]
-        for i, r in enumerate(self.records):
+        for (i, r) in enumerate(self.records):
             own = len(r.serialize()) - len(r.embedded_prev)
             rows.append((f'ts-w{r.wave}-hash', len(r.h), f'document digest under {r.hash_alg}'))
             rows.append((f'ts-w{r.wave}-ledger-ref', 12, 'block number + tx index (inclusion pointer)'))

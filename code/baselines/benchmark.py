@@ -19,7 +19,7 @@ def build_all(lifetime_waves: int=6, artifact: bytes=b'REC evaluation artifact')
     return (ctx, schemes)
 
 def run(lifetime_waves: int=6, verify_reps: int=20, warmup: int=2) -> Dict:
-    ctx, schemes = build_all(lifetime_waves)
+    (ctx, schemes) = build_all(lifetime_waves)
     out: Dict[str, dict] = {}
     breakdown_rows: List[dict] = []
     try:
@@ -27,10 +27,10 @@ def run(lifetime_waves: int=6, verify_reps: int=20, warmup: int=2) -> Dict:
             stats = time_operation(f'{s.name}/verify', lambda i, s=s: s.verify(), n=verify_reps, warmup=warmup, check=lambda i, ok: (_ for _ in ()).throw(AssertionError(f'{s.name} verify failed')) if ok is not True else None)
             comp = s.size_breakdown()
             total = s.evidence_size()
-            accounted = sum((b for _, b, _ in comp))
+            accounted = sum((b for (_, b, _) in comp))
             assert accounted == total, f'{s.name}: size breakdown {accounted} != serialized {total}'
             out[s.name] = {'lifetime_waves': lifetime_waves, 'evidence_bytes': total, 'verify': stats.row(), 'protocol_metadata': s.protocol_metadata()}
-            for component, nbytes, reason in comp:
+            for (component, nbytes, reason) in comp:
                 breakdown_rows.append({'scheme': s.name, 'component': component, 'bytes': nbytes, 'included_reason': reason})
     finally:
         for s in schemes:

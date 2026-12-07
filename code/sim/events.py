@@ -58,11 +58,11 @@ def sample_correlated_sequence(rng: random.Random, p: ScenarioParams, storm: Sto
     for _ in range(p.waves):
         in_storm = rng.random() < storm.p_stay if in_storm else rng.random() < storm.p_enter
         if in_storm:
-            attack_prob, reorg_tail, d_cap = (1.0, storm.reorg_tail_storm, storm.d_cap_storm)
-            split_prob, eps_fin, sigma_stall = (storm.split_prob_storm, storm.eps_fin_storm, storm.sigma_stall_storm)
+            (attack_prob, reorg_tail, d_cap) = (1.0, storm.reorg_tail_storm, storm.d_cap_storm)
+            (split_prob, eps_fin, sigma_stall) = (storm.split_prob_storm, storm.eps_fin_storm, storm.sigma_stall_storm)
         else:
-            attack_prob, reorg_tail, d_cap = (p.attack_prob, p.reorg_tail, p.d_cap)
-            split_prob, eps_fin, sigma_stall = (p.split_prob, p.eps_fin, p.sigma_stall)
+            (attack_prob, reorg_tail, d_cap) = (p.attack_prob, p.reorg_tail, p.d_cap)
+            (split_prob, eps_fin, sigma_stall) = (p.split_prob, p.eps_fin, p.sigma_stall)
         attacked = rng.random() < attack_prob
         depth = sample_depth(rng, reorg_tail, d_cap) if attacked else 0
         split = rng.random() < split_prob

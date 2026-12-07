@@ -1,4 +1,6 @@
+pytest
 pyyaml
+matplotlib
 numpy
 pycryptodome
 liboqs-python

@@ -14,9 +14,9 @@ class XMLERSStyleScheme(ERSStyleScheme):
 
     def serialize(self) -> bytes:
         parts = [b'<?xml version="1.0" encoding="UTF-8"?>', b'<EvidenceRecord Version="1" xmlns="urn:ietf:params:xml:ns:ers">', b'<ArchiveTimeStampSequence>']
-        for ci, chain in enumerate(self.chains, 1):
+        for (ci, chain) in enumerate(self.chains, 1):
             parts.append(f'<ArchiveTimeStampChain Order="{ci}">'.encode('ascii'))
-            for ti, ats in enumerate(chain, 1):
+            for (ti, ats) in enumerate(chain, 1):
                 parts.append(self._ats_xml(ats, ti))
             parts.append(b'</ArchiveTimeStampChain>')
         parts.append(b'</ArchiveTimeStampSequence></EvidenceRecord>')

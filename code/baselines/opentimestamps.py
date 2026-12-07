@@ -21,7 +21,7 @@ class OTSAttestation:
         out = bytearray()
         out += u32(self.wave)
         out += u32(len(self.ops))
-        for op, sib in self.ops:
+        for (op, sib) in self.ops:
             out += lp(op) + lp(sib)
         out += u64(self.block_height)
         out += lp(self.root)
@@ -55,7 +55,7 @@ class OpenTimestampsStyleScheme(EvidenceScheme):
 
     def _recompute(self, digest: bytes, att: OTSAttestation) -> bytes:
         cur = digest
-        for op, sib in att.ops:
+        for (op, sib) in att.ops:
             cur = _sha256(cur + sib) if op == 'append' else _sha256(sib + cur)
         return cur
 
@@ -84,7 +84,7 @@ class OpenTimestampsStyleScheme(EvidenceScheme):
         payload = 0
         for att in self.proofs:
             s = att.serialize()
-            ops_bytes = sum((len(lp(op)) + len(lp(sib)) for op, sib in att.ops))
+            ops_bytes = sum((len(lp(op)) + len(lp(sib)) for (op, sib) in att.ops))
             payload += ops_bytes
             rows.append((f'ots-w{att.wave}-ops', ops_bytes, 'aggregation path (sibling hashes + op codes)'))
             rows.append((f'ots-w{att.wave}-attestation', 8 + len(lp(att.root)), 'block-height attestation + committed root'))

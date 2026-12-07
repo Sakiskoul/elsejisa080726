@@ -36,7 +36,7 @@ def loss_probability(rules: List[str], params: ScenarioParams, trials: int, mast
             counts[r] += lost[r]
     out = {}
     for r in rules:
-        lo, hi = wilson(counts[r], trials)
+        (lo, hi) = wilson(counts[r], trials)
         out[r] = {'loss': counts[r] / trials, 'ci_lo': lo, 'ci_hi': hi, 'trials': trials}
     return out
 

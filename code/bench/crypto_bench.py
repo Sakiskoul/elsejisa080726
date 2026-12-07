@@ -28,7 +28,7 @@ def bench_scheme(algorithm: str, n: int, warmup: int) -> Dict:
         ver_msgs.append((m, signer.sign(m)))
 
     def verify_op(i: int) -> bool:
-        m, s = ver_msgs[i if i >= 0 else n + (-i - 1)]
+        (m, s) = ver_msgs[i if i >= 0 else n + (-i - 1)]
         return verifier.verify(m, s, pk)
 
     def verify_check(i: int, ok: object) -> None:
@@ -43,9 +43,9 @@ def bench_scheme(algorithm: str, n: int, warmup: int) -> Dict:
 def run(config: dict) -> Tuple[List[dict], List[dict]]:
     warmup = config['warmup']
     reps = config['repetitions']
-    summary, raw = ([], [])
+    (summary, raw) = ([], [])
     for entry in config['schemes']:
-        alg, cls = (entry['algorithm'], entry['class'])
+        (alg, cls) = (entry['algorithm'], entry['class'])
         n = reps[cls]
         r = bench_scheme(alg, n=n, warmup=warmup)
         for kind in ('sign', 'verify'):
@@ -53,6 +53,6 @@ def run(config: dict) -> Tuple[List[dict], List[dict]]:
             row = {'algorithm': alg, 'operation': kind, 'class': cls, 'pk_bytes': r['pk_bytes'], 'sig_bytes': r['sig_bytes']}
             row.update(st.row())
             summary.append(row)
-            for j, s in enumerate(st.samples_ms):
+            for (j, s) in enumerate(st.samples_ms):
                 raw.append({'algorithm': alg, 'operation': kind, 'iteration': j, 'ms': round(s, 4)})
     return (summary, raw)

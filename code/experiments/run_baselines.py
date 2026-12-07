@@ -5,12 +5,12 @@ SAFETY = {'ERS-style': {'reorg_safe': 'n/a', 'split_safe': 'n/a', 'safety_source
 
 def main() -> None:
     res = run(lifetime_waves=6, verify_reps=20, warmup=2)
-    for name, entry in res['schemes'].items():
+    for (name, entry) in res['schemes'].items():
         entry['safety'] = SAFETY[name]
     write_json('baselines_authoritative.json', res['schemes'])
     write_csv('baseline_size_breakdown.csv', res['breakdown'])
     write_json('baseline_safety_classification.json', SAFETY)
-    for name, e in res['schemes'].items():
+    for (name, e) in res['schemes'].items():
         v = e['verify']
         print(f"  {name:<14} evidence={e['evidence_bytes']:>7,} B  verify={v['mean_ms']:.2f}ms (n={v['n']}, std {v['std_ms']:.2f})")
 if __name__ == '__main__':

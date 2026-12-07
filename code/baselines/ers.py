@@ -45,7 +45,7 @@ class ERSStyleScheme(EvidenceScheme):
         return self._tsa[wave]
 
     def _issue(self, wave: int, imprint: bytes, time: int) -> ArchiveTimestamp:
-        pk, signer = self._tsa_key(wave)
+        (pk, signer) = self._tsa_key(wave)
         ats = ArchiveTimestamp(wave, self.ctx.waves[wave].algorithm, self.digest_alg, time, imprint, pk, b'')
         ats.token_sig = signer.sign(ats.tst_info())
         return ats
@@ -72,8 +72,8 @@ class ERSStyleScheme(EvidenceScheme):
     def verify(self, artifact: Optional[bytes]=None) -> bool:
         if not self.chains:
             return False
-        for ci, chain in enumerate(self.chains):
-            for ti, ats in enumerate(chain):
+        for (ci, chain) in enumerate(self.chains):
+            for (ti, ats) in enumerate(chain):
                 with oqs.Signature(ats.scheme) as v:
                     if not v.verify(ats.tst_info(), ats.token_sig, ats.tsa_pk):
                         return False
@@ -82,7 +82,7 @@ class ERSStyleScheme(EvidenceScheme):
                     if ats.message_imprint != expected:
                         return False
             if ci > 0:
-                alg, doc = self.seq_meta[ci]
+                (alg, doc) = self.seq_meta[ci]
                 prior = b''.join((a.serialize() for c in self.chains[:ci] for a in c))
                 if chain[0].message_imprint != _h(lp(doc) + lp(prior), alg):
                     return False
@@ -104,7 +104,7 @@ class ERSStyleScheme(EvidenceScheme):
 
     def size_breakdown(self) -> List[Tuple[str, int, str]]:
         rows = [('record-header', 10 + 4, 'ArchiveTimestampSequence framing')]
-        for ci, chain in enumerate(self.chains):
+        for (ci, chain) in enumerate(self.chains):
             rows.append((f'chain{ci}-header', 4, 'ArchiveTimestampChain framing'))
             for ats in chain:
                 s = ats.serialize()
@@ -117,6 +117,6 @@ class ERSStyleScheme(EvidenceScheme):
         return {'protocol_object': 'ArchiveTimestampSequence of ArchiveTimestampChains', 'renewal_message': "TSTInfo = H('ERS-TST'||digestAlg||imprint||time); imprint = H(previous ATS) for timestamp renewal", 'linkage_rule': 'each ATS covers the hash of the previous ATS', 'on_ledger_state': 'none (trusted-authority model)', 'verification_path': 'verify every TSA token newest-to-oldest and the imprint chain back to the document digest', 'trust_anchor': 'timestamping authority keys per wave', 'wire_format': 'canonical binary model, NOT ASN.1 RFC 4998'}
 
     def free(self) -> None:
-        for _, signer in self._tsa.values():
+        for (_, signer) in self._tsa.values():
             signer.free()
         self._tsa.clear()

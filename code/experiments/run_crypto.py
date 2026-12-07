@@ -4,7 +4,7 @@ from experiments._io import write_csv
 from rec.config import benchmark_params
 
 def main() -> None:
-    summary, raw = run(benchmark_params())
+    (summary, raw) = run(benchmark_params())
     write_csv('crypto_authoritative.csv', summary)
     write_csv('raw_crypto_timing.csv', raw)
     for r in summary:

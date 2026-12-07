@@ -11,9 +11,9 @@ def build_chain(context: ChainContext, artifact: bytes, upto_wave: Optional[int]
     import hashlib
     waves = context.waves if upto_wave is None else context.waves[:upto_wave + 1]
     h = hashlib.sha256(artifact).digest()
-    pks, signers = ([], [])
+    (pks, signers) = ([], [])
     for w in waves:
-        pk, signer = crypto.keygen(w.algorithm)
+        (pk, signer) = crypto.keygen(w.algorithm)
         pks.append(pk)
         signers.append(signer)
     anchors: List[Anchor] = []
@@ -22,7 +22,7 @@ def build_chain(context: ChainContext, artifact: bytes, upto_wave: Optional[int]
     anchors.append(Anchor(0, h, b'', pks[0], waves[0].algorithm, sigma0))
     for i in range(len(waves) - 1):
         prev_id = evidence_anchor_id(anchors[i])
-        alpha_next, beta_i = context.window(i)
+        (alpha_next, beta_i) = context.window(i)
         m = renewal_message(context.chain_id, context.registry, h, prev_id, i, pks[i + 1], alpha_next, beta_i, context.policy_id)
         link = crypto.sign(signers[i], m)
         anchors.append(Anchor(i + 1, h, prev_id, pks[i + 1], waves[i + 1].algorithm, link))
@@ -49,7 +49,7 @@ def verify_chain(context: ChainContext, h: bytes, anchors: List[Anchor], strict:
     if not crypto.verify(a0.algorithm, m0, a0.sig, a0.pk):
         return fail('origin-self-certificate')
     for i in range(len(anchors) - 1):
-        prev, nxt = (anchors[i], anchors[i + 1])
+        (prev, nxt) = (anchors[i], anchors[i + 1])
         if nxt.wave != prev.wave + 1:
             return fail(f'wave-index-{i + 1}')
         if nxt.h != h:
@@ -58,7 +58,7 @@ def verify_chain(context: ChainContext, h: bytes, anchors: List[Anchor], strict:
             return fail(f'ref-{i + 1}')
         if nxt.algorithm != context.waves[i + 1].algorithm:
             return fail(f'algorithm-{i + 1}')
-        alpha_next, beta_i = context.window(i)
+        (alpha_next, beta_i) = context.window(i)
         m = renewal_message(context.chain_id, context.registry, h, evidence_anchor_id(prev), i, nxt.pk, alpha_next, beta_i, context.policy_id)
         if not crypto.verify(prev.algorithm, m, nxt.sig, prev.pk):
             return fail(f'link-{i}-{i + 1}')
